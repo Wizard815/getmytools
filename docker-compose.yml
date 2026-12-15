@@ -1,0 +1,22 @@
+# getmytools: ONE container. Put servers.json in the data volume.
+#   cp .env.example .env && docker compose up -d --build
+# Page: http://<server>:8185   MCP: /mcp   API: /api
+services:
+  getmytools:
+    build: .
+    image: getmytools:latest
+    container_name: getmytools
+    restart: unless-stopped
+    ports:
+      - "${GMT_PORT:-8185}:8185"
+    env_file: .env
+    volumes:
+      - getmytools-data:/data
+    networks: [default, ai_net]
+
+volumes:
+  getmytools-data:
+
+networks:
+  ai_net:
+    external: true
