@@ -75,7 +75,7 @@ func run(cmd string, args []string) error {
 		}
 		defer mem.Close()
 	}
-	pk := &picker.Picker{Box: box, Mem: mem, Model: cfg.Model, Embed: cfg.Embed, Max: cfg.Max, Short: cfg.Short, Full: cfg.Full, FastAt: cfg.Fast}
+	pk := &picker.Picker{Box: box, Mem: mem, Model: cfg.Model, Embed: cfg.Embed, Max: cfg.Max, Short: cfg.Short, Full: cfg.Full, FastAt: cfg.Fast, Check: cfg.Check, Notes: cfg.Notes}
 	sv := &server.Server{Box: box, Picker: pk, Mem: mem, Callers: cfg.Callers, Always: cfg.Always,
 		MaxHeld: cfg.Held, WarmMin: cfg.WarmMin, WarmShare: cfg.WarmShare, Idle: cfg.Idle}
 	sv.Init()

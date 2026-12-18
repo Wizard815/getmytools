@@ -1,0 +1,90 @@
+# want | acceptable tools (any one is right; "-" = nothing should fit)
+why did the Hermes-Agent container stop | unraid__get_container_logs unraid__get_container_info unraid__search_containers unraid__list_containers
+show me the last 200 lines of plex's log | unraid__get_container_logs
+restart immich | unraid__container_action
+which containers are stopped right now | unraid__list_containers unraid__search_containers orb__server_containers
+how hot are the MI50s running | unraid__get_gpu_metrics unraid__get_temperatures
+the GPU fans read 0 rpm, check the fan status | unraid__get_fan_status unraid__get_fan_sensors
+set the fans to the quiet profile | unraid__set_fan_profile
+is the array healthy and how full is it | unraid__get_array_status unraid__list_disks
+start a parity check | unraid__parity_check_action
+pause the parity check, it's slowing everything down | unraid__parity_check_pause
+which disk is running hot | unraid__list_disks unraid__get_temperatures unraid__get_disk_info
+show SMART data for disk3 | unraid__get_disk_info
+are there updates for my docker containers | unraid__check_container_updates unraid__refresh_container_updates
+update the authentik-server container | unraid__update_container
+is there a new Unraid OS version | unraid__get_os_update
+update all my plugins | unraid__update_all_plugins
+start the Home Assistant VM | unraid__vm_action
+list my virtual machines | unraid__list_vms unraid__search_vms
+take a snapshot of the PonderingOrb VM before I change it | unraid__create_vm_snapshot
+what's eating disk IO right now | unraid__list_process_io
+which processes use the most CPU | unraid__list_processes
+why is the server slow | unraid__find_root_cause unraid__get_diagnostic_summary unraid__system_health_report auto__auto_problems auto__auto_machine
+give me a health report for the whole server | unraid__system_health_report unraid__get_diagnostic_summary unraid__get_health_status auto__auto_machine
+show the syslog | unraid__get_syslog unraid__get_log_content
+two containers want the same port, find it | unraid__get_port_conflicts
+how much RAM and CPU are the containers using in total | unraid__get_docker_stats orb__system_status
+how big is the comfyui container on disk | unraid__get_container_size
+is the UPS on battery | unraid__get_ups_status unraid__get_nut_status
+is the mover running | unraid__get_mover_status
+what's the IP of the server's network cards | unraid__get_network_info unraid__get_network_access_urls
+turn off turbo boost to save power | unraid__set_turbo_boost
+set the CPU governor to powersave | unraid__set_cpu_governor
+reboot the server | unraid__system_reboot
+run my backup user script | unraid__execute_user_script
+make an alert when the cache pool is over 90 percent | unraid__create_alert_rule unraid__enable_alert_template
+what alerts are firing | unraid__get_firing_alerts unraid__get_alert_status
+show unread notifications | unraid__get_notifications unraid__get_notifications_overview
+add a health check that pings the plex web page | unraid__create_health_check
+is the docker service itself running | unraid__get_service_status unraid__list_services
+spin down disk 5 | unraid__disk_spin_down
+stop autostart for the TeamSpeak3 container | unraid__set_container_autostart
+which docker networks exist | unraid__list_docker_networks
+run this python script in a clean container and give me the output | workshop__run_job
+open a workspace I can keep running commands in | workshop__start_workspace
+what happened with my last test run | workshop__list_runs workshop__get_run workshop__search_history bmo__bmo_list_runs bmo__bmo_run_report
+run the nightly tests every day at 3am | workshop__schedule_job
+does workshop have a GPU free | workshop__workshop_info
+tell the other assistants the backup is done | radio__radio_post
+what did titan post in the server room | radio__radio_read
+how does argos connect to titan, look it up in the wiki | radio__radio_help_search radio__radio_help_read
+which radio rooms can I post in | radio__radio_rooms
+which of my machines are down | auto__auto_fleet auto__auto_problems
+what problems does A.U.T.O have open | auto__auto_problems
+collect the logs from codebox's argos container | auto__auto_look
+propose restarting the stuck service on codebox | auto__auto_propose_fix
+what happened on codebox this month | auto__auto_history
+start a Godot test run of my platformer | bmo__bmo_start_run
+how did the last game test run go, any errors | bmo__bmo_run_report bmo__bmo_list_runs
+turn on the truck's light bar | atlas__lights_set
+remote start the truck | atlas__fob
+can the truck battery run the fridge overnight | atlas__energy_check
+share the truck's 4G with my phone | atlas__hotspot
+sync the truck with home now | atlas__sync_now
+turn the living room lights off | faith__home_control
+what's the temperature in the bedroom | faith__home_find faith__home_state
+who's at the front door | faith__camera_look
+add milk to the shopping list | faith__shopping_add
+what's for dinner this week | faith__meals
+what's on the family calendar tomorrow | faith__calendar_events orb__calendar_events orb__allglance_day
+put the dentist on the calendar for friday at 3 | faith__calendar_add orb__allglance_add_event
+where did we put the camping stove | faith__inventory_search
+find photos from the beach trip | faith__photos_search
+give Robin 2 points for doing the dishes | faith__points_award
+send the family chat a message that dinner is ready | faith__message_send
+what's the weather this weekend | faith__board_weather
+add a task to fix the fence to my list | orb__orb_add_task
+what chores are overdue | orb__orb_list_chores orb__allglance_chores
+what did Omi hear me talk about yesterday | orb__omi_daily_summary orb__omi_recent_conversations
+remember that I prefer Q4_K_M quants | orb__golem_remember
+send this coding job to an agent in Hermes Studio | orb__hermes_launch faith__studio_start
+what's new upstream in my forked repos | orb__upstream_commits orb__upstream_repos orb__upstream_fetch
+search the wiki for the MI50 fan notes | orb__wiki_search radio__radio_help_search
+write today's log in the wiki | orb__wiki_daily_log
+what's in my email inbox | odysseus__list_emails odysseus__search_emails
+reply to the email from the landlord | odysseus__draft_email_reply odysseus__reply_to_email odysseus__ai_draft_email_reply
+unsubscribe from that newsletter spam | odysseus__unsubscribe_email odysseus__scan_email_unsubscribes
+make a picture of a wizard tower at night | odysseus__generate_image
+order a pizza for me | -
+book a flight to Denver | -

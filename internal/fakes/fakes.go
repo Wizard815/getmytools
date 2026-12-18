@@ -260,3 +260,10 @@ func mergeOne(m map[string]string, k, v string) map[string]string {
 	m[k] = v
 	return m
 }
+
+// NewUpstreamWith starts a fake server with ready-made tools.
+func NewUpstreamWith(tools []mcp.Tool) *Upstream {
+	u := &Upstream{Tools: tools}
+	u.Server = httptest.NewServer(http.HandlerFunc(u.serve))
+	return u
+}

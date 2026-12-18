@@ -34,8 +34,22 @@ type Picker struct {
 	Max, Short int
 	// Full: when the caller may use at most this many tools, the model
 	// sees all of them (one line each), not just the short list. This is
-	// the "middle man holds all hundred" mode. 0 = 150; -1 = never.
+	// the "middle man holds all hundred" mode. 0 = 400; -1 = never.
 	Full int
+	// Spare asks the model for its next best tool too, handed along with
+	// its pick (still at most Max): a second wrench in case the first is
+	// the wrong size. It lifts small models most.
+	Spare bool
+	// Check gives the model a second look: its pick and the tools close to
+	// it (same app, shared words), with full descriptions, and it picks
+	// again from those few. One more model call per ask.
+	Check bool
+	// CheckWide adds this many best-by-search tools from any app to the
+	// second look (0 = only the pick's own app).
+	CheckWide int
+	// Notes is a few lines about the house for the decision model
+	// (which machine is which); optional.
+	Notes string
 	// FastAt is the learned weight at which memory alone answers a
 	// well-known ask without asking the model (0 = never).
 	FastAt float64
@@ -93,7 +107,7 @@ func (p *Picker) full() int {
 	case p.Full < 0:
 		return 0
 	case p.Full == 0:
-		return 150
+		return 400
 	}
 	return p.Full
 }
@@ -274,6 +288,13 @@ func (p *Picker) Pick(ctx context.Context, a Ask) Pick {
 		}
 		if len(list) > 0 {
 			got, note, err := p.ask(ctx, a, list, short, max)
+			if err == nil && p.Check && len(got) > 0 {
+				if c, cnote, cerr := p.check(ctx, a, got, ranked, max); cerr == nil && len(c) > 0 {
+					got, note = c, cnote
+				} else if cerr != nil {
+					log.Printf("picker: second look: %v (keeping the first pick)", cerr)
+				}
+			}
 			if err == nil {
 				if len(got) == 0 {
 					return Pick{By: "model", Note: orStr(note, "none of the tools fits"), Near: names(short, 5), Words: words}
@@ -311,13 +332,14 @@ func names(s []Scored, n int) []string {
 	return out
 }
 
-const rules = `You are the tool helper for a working AI. It holds only a few tools and asks you for the one it needs, like someone under a car asking a kid for the right socket wrench. You hold the toolbox below.
-Pick the fewest tools (at most %d) that let it do what it asked. Prefer one tool. Add a second only when the job clearly needs both (for example find, then act).
+const rules = `You are the tool helper for a working AI. It holds only a few tools and asks you for the one it needs, like someone under a car asking a kid for the right socket wrench. You hold the toolbox below, sorted by the app each tool belongs to.
+How to pick:
+1. Find the app first: which machine, place or service is the ask about? Each app's line says what it covers. The same kind of tool can be in two apps (lights in the house and lights on the truck); take the one for the place asked about.
+2. Then the tool: match the ask's action (show, check, list, find = a reading tool; start, stop, set, add, send = a doing tool).
+3. Give the fewest tools, at most %d. One is best. Give two when the job needs both (find, then act) or when two tools could both be the one meant.
 Think about what the ask means, not only its words: "make the room dark" means lights off; "how hot are the cards" means GPU temperature.
-Pick only exact names from the toolbox. If nothing fits, pick none.
+Pick only exact names from the toolbox. If no tool can do the job (ordering, buying, booking, anything outside the house), pick none; a general "ask the assistant" tool is not a way around that.
 Answer with JSON only: {"tools": ["name"], "note": "a few words on why"}
-
-Toolbox:
 `
 
 // ask lets the decision model choose from list. The toolbox goes in the
@@ -328,8 +350,27 @@ func (p *Picker) ask(ctx context.Context, a Ask, list []*toolbox.Entry, short []
 	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Name < sorted[j].Name })
 	var sys strings.Builder
 	fmt.Fprintf(&sys, rules, max)
+	if p.Spare && max > 1 {
+		fmt.Fprintf(&sys, "Instead of the fewest: list the %d tools most likely to be the one meant, best first, so a second guess comes along (a reading tool is a good second guess for a doing tool). Still none when nothing fits.\n", max)
+	}
+	if p.Notes != "" {
+		fmt.Fprintf(&sys, "\nAbout this house: %s\n", strings.TrimSpace(p.Notes))
+	}
+	about := map[string]string{}
+	for _, sh := range p.Box.Shelves() {
+		about[sh.Server] = sh.About
+	}
 	ok := map[string]string{}
+	server := ""
 	for _, e := range sorted {
+		if e.Server != server {
+			server = e.Server
+			fmt.Fprintf(&sys, "\n## %s", server)
+			if about[server] != "" {
+				fmt.Fprintf(&sys, ": %s", about[server])
+			}
+			sys.WriteString("\n")
+		}
 		ok[strings.ToLower(e.Name)] = e.Name
 		var ps []string
 		for k := range props(e.Tool.InputSchema) {
@@ -377,32 +418,219 @@ func (p *Picker) ask(ctx context.Context, a Ask, list []*toolbox.Entry, short []
 	}
 	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
-	text, err := p.Model.Chat(ctx, sys.String(), u.String())
+	one := func(temp float64) ([]string, string, error) {
+		text, err := p.Model.ChatT(ctx, sys.String(), u.String(), temp)
+		if err == nil && strings.TrimSpace(thinkRE.ReplaceAllString(text, "")) == "" {
+			text, err = p.Model.ChatT(ctx, sys.String(), u.String(), temp) // an empty answer: once more
+		}
+		if err != nil {
+			return nil, "", err
+		}
+		picked, note, err := parseChoice(text)
+		if err != nil {
+			// No JSON: take exact tool names it wrote, else it said no in words.
+			picked = namesIn(text, sorted)
+			if len(picked) == 0 {
+				if strings.TrimSpace(text) == "" {
+					return nil, "", fmt.Errorf("empty answer")
+				}
+				return nil, firstLine(text, 200), nil
+			}
+		}
+		// The wall: only names from the list, no repeats, at most max.
+		var got []string
+		for _, n := range picked {
+			real, found := ok[strings.ToLower(strings.TrimSpace(n))]
+			if !found {
+				real, found = repair(n, sorted)
+			}
+			if !found || contains(got, real) {
+				continue
+			}
+			got = append(got, real)
+			if len(got) == max {
+				break
+			}
+		}
+		if len(got) == 0 && len(picked) > 0 {
+			return nil, "", fmt.Errorf("model picked only tools off the list: %v", picked)
+		}
+		return got, firstLine(note, 200), nil
+	}
+	return one(0)
+}
+
+const checkRules = `You are checking a tool pick for a working AI. Below are a few tools, all close to what it asked for. Read each one's description and pick the one that does exactly what was asked (at most %d; one is best).
+- Asked to show, check, find, list or explain something: pick a tool that only reads, not one that changes things.
+- Asked to change something (start, stop, update, set, add, send): pick the tool that does that one change, for the one thing named, not for everything.
+- Asked why something happened, broke or is slow: pick a tool that reads its logs or finds the cause, not one that fixes it.
+- Logs of a container are not a log file, and the reverse.
+Pick only exact names from the list. Answer with JSON only: {"tools": ["name"], "note": "a few words on why"}`
+
+// check is the second look: the first pick plus its neighbours, in full.
+func (p *Picker) check(ctx context.Context, a Ask, first []string, ranked []Scored, max int) ([]string, string, error) {
+	servers := map[string]bool{}
+	firstWords := map[string]bool{}
+	for _, n := range first {
+		if e, ok := p.Box.Get(n); ok {
+			servers[e.Server] = true
+			for _, w := range Words(e.Orig) {
+				if !stop[w] && w != "get" && w != "list" && w != "set" {
+					firstWords[w] = true
+				}
+			}
+		}
+	}
+	score := map[string]float64{}
+	for _, r := range ranked {
+		score[r.Name] = r.Score
+	}
+	var near []*toolbox.Entry
+	for _, e := range p.allowed(a) {
+		if contains(first, e.Name) || !servers[e.Server] {
+			continue
+		}
+		shared := false
+		for _, w := range Words(e.Orig) {
+			if firstWords[w] {
+				shared = true
+			}
+		}
+		if shared || score[e.Name] > 0 {
+			near = append(near, e)
+		}
+	}
+	sort.SliceStable(near, func(i, j int) bool { return score[near[i].Name] > score[near[j].Name] })
+	if len(near) > 6 {
+		near = near[:6]
+	}
+	// The best few by search from any app, in case the first pick's app
+	// was the wrong one.
+	for i, added := 0, 0; i < len(ranked) && added < p.CheckWide; i++ {
+		if contains(first, ranked[i].Name) {
+			continue
+		}
+		dup := false
+		for _, e := range near {
+			dup = dup || e.Name == ranked[i].Name
+		}
+		if e, ok := p.Box.Get(ranked[i].Name); ok && !dup {
+			near = append(near, e)
+			added++
+		}
+	}
+	if len(near) == 0 {
+		return first, "", nil
+	}
+	var cands []*toolbox.Entry
+	for _, n := range first {
+		if e, ok := p.Box.Get(n); ok {
+			cands = append(cands, e)
+		}
+	}
+	cands = append(cands, near...)
+	sort.Slice(cands, func(i, j int) bool { return cands[i].Name < cands[j].Name })
+	var u strings.Builder
+	fmt.Fprintf(&u, "Ask: %s\n", strings.TrimSpace(a.Want))
+	if a.On != "" {
+		fmt.Fprintf(&u, "On: %s\n", strings.TrimSpace(a.On))
+	}
+	u.WriteString("Tools:\n")
+	ok := map[string]string{}
+	for _, e := range cands {
+		ok[strings.ToLower(e.Name)] = e.Name
+		var ps []string
+		for k := range props(e.Tool.InputSchema) {
+			ps = append(ps, k)
+		}
+		sort.Strings(ps)
+		fmt.Fprintf(&u, "- %s: %s", e.Name, firstLine(e.Tool.Description, 400))
+		if len(ps) > 0 {
+			fmt.Fprintf(&u, " (takes %s)", strings.Join(ps, ", "))
+		}
+		u.WriteString("\n")
+	}
+	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
+	defer cancel()
+	text, err := p.Model.Chat(ctx, fmt.Sprintf(checkRules, max), u.String())
 	if err != nil {
 		return nil, "", err
 	}
 	picked, note, err := parseChoice(text)
 	if err != nil {
-		return nil, "", fmt.Errorf("answer %q: %w", firstLine(text, 120), err)
+		picked = namesIn(text, cands)
 	}
-	// The wall: only names from the list, no repeats, at most max.
 	var got []string
-	seen := map[string]bool{}
 	for _, n := range picked {
 		real, found := ok[strings.ToLower(strings.TrimSpace(n))]
-		if !found || seen[real] {
-			continue
+		if !found {
+			real, found = repair(n, cands)
 		}
-		seen[real] = true
-		got = append(got, real)
-		if len(got) == max {
-			break
+		if found && !contains(got, real) && len(got) < max {
+			got = append(got, real)
 		}
-	}
-	if len(got) == 0 && len(picked) > 0 {
-		return nil, "", fmt.Errorf("model picked only tools off the list: %v", picked)
 	}
 	return got, firstLine(note, 200), nil
+}
+
+func contains(xs []string, x string) bool {
+	for _, y := range xs {
+		if y == x {
+			return true
+		}
+	}
+	return false
+}
+
+// namesIn finds exact tool names in free text, in the order written.
+func namesIn(text string, list []*toolbox.Entry) []string {
+	type at struct {
+		i    int
+		name string
+	}
+	var hits []at
+	for _, e := range list {
+		if i := strings.Index(text, e.Name); i >= 0 {
+			hits = append(hits, at{i, e.Name})
+		}
+	}
+	sort.Slice(hits, func(a, b int) bool { return hits[a].i < hits[b].i })
+	var out []string
+	for _, h := range hits {
+		out = append(out, h.name)
+	}
+	return out
+}
+
+// repair maps a slightly wrong name to the one tool it must mean: the same
+// tool name without its app, or a name missing a word ("unraid__disk_info"
+// for "unraid__get_disk_info"). Only a single match counts.
+func repair(n string, list []*toolbox.Entry) (string, bool) {
+	n = strings.ToLower(strings.TrimSpace(n))
+	if n == "" {
+		return "", false
+	}
+	server, tool, has := strings.Cut(n, toolbox.Sep)
+	if !has {
+		server, tool = "", n
+	}
+	var found []string
+	for _, e := range list {
+		if server != "" && e.Server != server {
+			continue
+		}
+		orig := strings.ToLower(e.Orig)
+		if orig == tool || (len(tool) >= 6 && strings.HasSuffix(orig, "_"+tool)) {
+			found = append(found, e.Name)
+		}
+	}
+	if len(found) == 0 && server != "" {
+		return repair(tool, list) // the right tool under the wrong app's name
+	}
+	if len(found) == 1 {
+		return found[0], true
+	}
+	return "", false
 }
 
 func firstLine(s string, n int) string {

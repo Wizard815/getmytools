@@ -25,6 +25,9 @@ type Server struct {
 	Client mcp.Upstream
 	// Hide lists tool-name patterns (path.Match) never put on the shelf.
 	Hide []string
+	// About says in one line what this server is for and what it covers
+	// ("the Unraid server RaidLab only"). The decision model reads it.
+	About string
 }
 
 // Entry is one tool on the shelf.
@@ -139,6 +142,7 @@ func (b *Box) All() []*Entry {
 // Shelf is one server's line in the shelf summary.
 type Shelf struct {
 	Server string `json:"server"`
+	About  string `json:"about,omitempty"`
 	Tools  int    `json:"tools"`
 	Error  string `json:"error,omitempty"`
 }
@@ -153,7 +157,7 @@ func (b *Box) Shelves() []Shelf {
 	}
 	out := []Shelf{}
 	for _, name := range b.order {
-		out = append(out, Shelf{Server: name, Tools: n[name], Error: b.errs[name]})
+		out = append(out, Shelf{Server: name, About: b.servers[name].About, Tools: n[name], Error: b.errs[name]})
 	}
 	return out
 }

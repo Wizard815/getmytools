@@ -1,0 +1,11 @@
+{
+  "unraid": "RaidLab, the main Unraid server (2 MI50 GPUs, about 120 Docker containers such as Plex, Immich, Argos, Mattermost; VMs Home Assistant and PonderingOrb): its containers, disks, array, parity, VMs, fans, GPUs, logs, alerts, power.",
+  "workshop": "Workshop: throwaway containers to run code, tests and jobs, and workspaces that stay up.",
+  "radio": "Radio Tower: rooms where the house's assistants (FAITH, T.I.T.A.N, A.U.T.O, Overseer) post and read news; also searches C.E.N.T.E.R, the wiki on how the apps connect.",
+  "auto": "A.U.T.O: watches every machine (codebox, the Sophos firewall, PCs, RaidLab too): machine state, problems, logs from any machine, fixes that wait for Wizard's Yes.",
+  "bmo": "B.M.O: Godot game test runs.",
+  "atlas": "Atlas: the truck (its lights, key fob, battery, 4G hotspot, file share, sync with home).",
+  "faith": "FAITH: the family's assistant: the house's lights and devices (Home Assistant), cameras, calendar, meals, shopping, inventory, photos, kids' points, family messages.",
+  "orb": "Pondering Orb: Wizard's own command center: tasks, chores, projects, journal, Omi memories, his wiki, Hermes Studio agents, upstream repos, news.",
+  "odysseus": "Odysseus: Wizard's email, plus making pictures and memory."
+}

@@ -1,0 +1,62 @@
+# Written before any tuning; only run at the end.
+n8n-mcp keeps exiting, what does it print when it dies | unraid__get_container_logs unraid__get_container_info
+bounce the mattermost container | unraid__container_action
+stop the Huntarr container for good | unraid__container_action unraid__set_container_autostart
+how much VRAM is free on the cards | unraid__get_gpu_metrics
+what's the CPU temp | unraid__get_temperatures unraid__get_system_info auto__auto_machine
+how long has the server been up | unraid__get_system_info unraid__get_health_status orb__system_status auto__auto_machine
+is parity valid, when was the last check | unraid__get_parity_history unraid__get_array_status
+resume the paused parity check | unraid__parity_check_resume
+which drive has SMART errors | unraid__list_disks unraid__get_disk_info
+how full is each share | unraid__list_shares unraid__get_share_config
+are my zfs pools healthy | unraid__get_zfs_pools
+pull the newest image for vaultwarden and recreate it | unraid__update_container unraid__check_container_update
+check if argos has a newer image | unraid__check_container_update unraid__check_container_updates
+shut the Home Assistant VM down | unraid__vm_action
+roll the PonderingOrb VM back to yesterday's snapshot | unraid__restore_vm_snapshot unraid__list_vm_snapshots
+what's hammering the disks | unraid__list_process_io
+find the process called llama-server | unraid__list_processes
+something is wrong with the server, figure out what | unraid__find_root_cause unraid__system_health_report unraid__get_diagnostic_summary auto__auto_problems auto__auto_machine
+show me the docker daemon log | unraid__get_docker_log
+read /var/log/nginx/error.log | unraid__get_log_content
+how much battery runtime does the UPS have | unraid__get_ups_status unraid__get_nut_status
+turn the fan curve back to BIOS control | unraid__restore_fan_defaults unraid__set_fan_mode
+set fan 2 to 40 percent | unraid__set_fan_speed
+power the server off | unraid__system_shutdown
+list my user scripts | unraid__list_user_scripts
+what alert rules do I have | unraid__list_alert_rules
+any license problems with unraid | unraid__get_registration
+restart the smb service | unraid__service_action
+show the CPU history for the last hour | unraid__query_metric_history
+which devices are not in the array | unraid__get_unassigned_devices
+compile this go project in a throwaway box and tell me if tests pass | workshop__run_job
+read the full log of workshop run 42 | workshop__read_log workshop__get_run
+cancel that workshop job | workshop__cancel_run
+what tests can workshop run | workshop__list_tests
+ask FAITH in radio tower if dinner plans changed | radio__radio_post faith__faith_ask
+catch me up on the office room | radio__radio_read
+is the sophos firewall box healthy | auto__auto_fleet auto__auto_machine auto__auto_problems
+recheck codebox now | auto__auto_look
+stop the godot test that's running | bmo__bmo_stop_run
+which game test runs failed | bmo__bmo_list_runs
+lock the truck | atlas__fob
+put the truck in mechanic mode | atlas__mechanic_mode_on
+let my friends grab files from the truck | atlas__share_mode
+what have agents done on the truck lately | atlas__action_log
+open the garage door | faith__home_control
+is the back door locked | faith__home_find faith__home_state faith__camera_look
+we're out of eggs | faith__shopping_add
+plan tacos for tuesday | faith__meal_plan
+how many points does each kid have | faith__points_balance
+put a note on the kitchen screen that practice is at 5 | faith__note_board_add
+which home services are down | faith__board_uptime orb__uptime_status unraid__list_containers
+what's on my day plan today | orb__allglance_day faith__calendar_events orb__calendar_events
+mark the trash chore done | orb__orb_chore_done
+what did I work on last week | orb__orb_list_logs faith__board_log
+search my omi memories about the truck | orb__omi_search_memories
+any news about AMD GPUs | orb__news_search faith__board_news
+read the email from Forgejo about the failed build | odysseus__search_emails odysseus__read_email
+send an email to my landlord saying rent is paid | odysseus__send_email odysseus__draft_email
+find spam in my inbox | odysseus__scan_spam
+order new tires for the truck | -
+play my workout playlist on spotify | -

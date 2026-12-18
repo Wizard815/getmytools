@@ -1,0 +1,65 @@
+# Second held-back set, written 2026-12-18 after holdout.txt was seen, before the next change was tested.
+is plex even running | unraid__get_container_info unraid__search_containers unraid__list_containers orb__server_containers
+what's wrong with the omi-local container, it exited | unraid__get_container_logs unraid__get_container_info
+kick the radio-tower container | unraid__container_action
+pause the comfyui container while I game | unraid__container_action
+what version is the argos image, show its config | unraid__get_container_info
+which containers have new images waiting | unraid__check_container_updates unraid__refresh_container_updates orb__server_containers
+upgrade every container now | unraid__update_all_containers
+what are the GPUs doing right now | unraid__get_gpu_metrics
+how much memory is the server using | unraid__get_system_info orb__system_status auto__auto_machine
+what CPU and motherboard is in the server | unraid__get_hardware_info unraid__get_system_info
+list all the disks and their health | unraid__list_disks
+how did the last parity check go | unraid__get_parity_history
+stop the parity check | unraid__parity_check_stop
+start the array back up | unraid__array_action
+show me the zfs snapshots | unraid__get_zfs_snapshots
+is the samba share mounted from the nas | unraid__get_remote_shares
+restart the PonderingOrb VM | unraid__vm_action
+what passthrough devices do the VMs have | unraid__get_vm_settings unraid__get_vm_info
+copy the Home Assistant VM to a new one | unraid__clone_vm
+which processes are running as nobody | unraid__list_processes
+run the cleanup runbook but just show me what it would do | unraid__run_runbook unraid__list_runbooks
+show recent alert history | unraid__get_alert_history
+turn on the predictive array-full alert template | unraid__enable_alert_template unraid__list_alert_templates
+are my health checks passing | unraid__get_health_check_status unraid__list_health_checks
+what log files can I read on the server | unraid__list_log_files
+raise the inotify limit, sonarr says too many watches | unraid__set_inotify_limits
+how do I reach the server from outside, what urls | unraid__get_network_access_urls
+what's the server's timezone setting | unraid__get_system_settings
+how much did the GPU temperature change over the day | unraid__query_metric_history unraid__get_gpu_metrics
+build the docker image of my repo in a sandbox | workshop__run_job workshop__start_workspace
+run ls in my open workspace | workshop__workspace_exec
+write a config file into the workspace | workshop__workspace_write_file
+pause my nightly schedule | workshop__change_schedule
+show my workshop schedules | workshop__list_schedules
+post in the kitchen room that the wifi is back | radio__radio_post
+what's the wiki page for workshop say | radio__radio_help_read radio__radio_help_search
+how is my windows gaming pc doing | auto__auto_fleet auto__auto_machine
+what has auto decided about open issues | auto__auto_problems
+benchmark codebox's disks | auto__auto_look
+test my game on a fresh build of the main branch | bmo__bmo_start_run
+switch to the run someone started on the dashboard | bmo__bmo_use_run
+unlock the truck | atlas__fob
+how long can the truck battery run the heater | atlas__energy_check
+turn on emergency mode on the truck, battery is low | atlas__emergency_mode
+turn the porch light on | faith__home_control
+is the thermostat in heat or cool mode | faith__home_find faith__home_state
+add soccer practice to the calendar saturday 10am | faith__calendar_add orb__allglance_add_event
+what's on the shopping list | faith__shopping_list
+find a chili recipe | faith__recipes_search
+what rewards can the kids buy with points | faith__rewards_list
+show photos of grandma | faith__photos_search faith__photos_people
+what's on the wall screen notes | faith__note_board
+message the parents chat that I'll be late | faith__message_send
+what's my next task | orb__orb_list_tasks
+mark the fence task done | orb__orb_complete_task
+add a log to the argos project that I fixed the dip guard | orb__orb_add_log
+what's in my journal for monday | orb__journal_day
+forget what I said about quants | orb__golem_forget
+which of my Hermes agents are running jobs | orb__hermes_work orb__hermes_agents
+read my unread emails | odysseus__list_emails odysseus__search_emails odysseus__read_email
+block that sender | odysseus__block_sender
+download the attachment from the invoice email | odysseus__download_attachment
+call my mom | -
+what's the stock price of AMD | -

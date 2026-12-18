@@ -44,8 +44,15 @@ from what really got used.
    llama-server prompt cache keeps it between asks). Otherwise it sees the
    `GMT_SHORT` best. The user message has the ask, the earlier asks in this
    chat, what it holds, what memory used before, and the closest by words.
+   Tools are grouped by app under each server's `about` line
+   (`servers.json`), so the model finds the app first.
 4. **Code check.** Only names that were on the list, no repeats, at most
-   `GMT_MAX`. A bad or failed answer falls back to words.
+   `GMT_MAX`. A name that is nearly right (missing a word, under the wrong
+   app) is repaired only when it can mean one tool. A plain-words "no" means
+   nothing fits. A bad or failed answer falls back to words.
+5. **Second look** (`GMT_CHECK`, on). The model sees its pick and up to six
+   neighbours from the same app with full descriptions, and picks again.
+   Still checked against the list and the caller's allow list.
 
 The demo shows why step 3 shows the whole toolbox. When the model sees only
 the word-search short list, it can't fix what word search missed ("make the

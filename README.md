@@ -37,8 +37,12 @@ Twenty plain-words asks against a made-up house of 99 tools (`go run ./demo`,
 
 It handed over 1.1 tools per ask, and each ask took 0.7 to 1.2 s through
 OpenRouter. When memory already knows an ask well, it skips the model. So the
-middle man works best when it sees every tool, which is the default up to 150
+middle man works best when it sees every tool, which is the default up to 400
 tools (`GMT_FULL`).
+
+On Wizard's real toolbox (303 tools from nine apps, 2026-12-18), on asks the
+prompt was never tuned on: Gemma 4 26B-A4B 97%, gpt-oss-20b 93%, Gemma 3 12B
+88%. See [docs/house-test.md](docs/house-test.md).
 
 Others have done this too: Anthropic's Tool Search Tool, the MCP-Zero and
 RAG-MCP papers, and gateways like mcp-tool-gate. They use word or embedding
@@ -75,10 +79,13 @@ getmytools pick "read the plex logs"   # what an ask would get (hands nothing ov
 | `GMT_ADMIN` | | callers that may wipe memory and see every caller's stats |
 | `GMT_MODEL_URL`, `GMT_MODEL`, `GMT_MODEL_KEY` | | the decision model (OpenAI-compatible; Argos) |
 | `GMT_MODEL_PRIORITY` | `high` | `X-Argos-Priority`: a chat is waiting on the pick |
+| `GMT_MODEL_EFFORT` | | `reasoning_effort` for thinking models (`low` for gpt-oss) |
+| `GMT_CHECK` | `on` | second look: the model checks its pick against the tools next to it (one more call) |
+| `GMT_NOTES` | | a line about the house for the decision model (which machine is which) |
 | `GMT_EMBED_MODEL`, `GMT_EMBED_URL` | | optional embeddings for meaning search |
 | `GMT_MODEL_CALLS` | `on` | `off` = words and memory only, no model calls |
 | `GMT_MAX` | `3` | most tools per ask |
-| `GMT_FULL` | `150` | the model sees the whole toolbox up to this many tools; past it, the `GMT_SHORT` closest (0 = never) |
+| `GMT_FULL` | `400` | the model sees the whole toolbox up to this many tools; past it, the `GMT_SHORT` closest (0 = never) |
 | `GMT_SHORT` | `12` | short list size past `GMT_FULL` |
 | `GMT_HELD` | `12` | most tools a chat holds; the one used longest ago goes back first |
 | `GMT_ALWAYS` | | tools every chat holds from the start (globs) |

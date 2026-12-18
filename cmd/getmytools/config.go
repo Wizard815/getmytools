@@ -25,6 +25,7 @@ type serverConf struct {
 	HeadersEnv map[string]string `json:"headers_env,omitempty"` // header -> env var
 	Env        map[string]string `json:"env_from,omitempty"`    // child var -> our env var (stdio)
 	Hide       []string          `json:"hide,omitempty"`
+	About      string            `json:"about,omitempty"` // one line for the decision model: what this server is for
 }
 
 type fileConf struct {
@@ -36,6 +37,8 @@ type config struct {
 	Model, Embed            *picker.Model
 	Max, Short, Held, Full  int
 	Fast                    float64
+	Check                   bool
+	Notes                   string
 	Always                  []string
 	WarmMin                 int
 	WarmShare               float64
@@ -119,7 +122,7 @@ func loadConfig() (*config, error) {
 	if c.Short, err = envInt("GMT_SHORT", 12); err != nil {
 		return nil, err
 	}
-	if c.Full, err = envInt("GMT_FULL", 150); err != nil {
+	if c.Full, err = envInt("GMT_FULL", 400); err != nil {
 		return nil, err
 	}
 	if c.Full == 0 {
@@ -146,10 +149,12 @@ func loadConfig() (*config, error) {
 	if c.Refresh, err = envDur("GMT_REFRESH", 10*time.Minute); err != nil {
 		return nil, err
 	}
+	c.Check = !off(env("GMT_CHECK", "on"))
+	c.Notes = env("GMT_NOTES", "")
 	calls := !off(env("GMT_MODEL_CALLS", "on"))
 	url := env("GMT_MODEL_URL", "")
 	if calls && url != "" && env("GMT_MODEL", "") != "" {
-		c.Model = &picker.Model{URL: url, Name: env("GMT_MODEL", ""), Key: env("GMT_MODEL_KEY", ""), Priority: env("GMT_MODEL_PRIORITY", "high")}
+		c.Model = &picker.Model{URL: url, Name: env("GMT_MODEL", ""), Key: env("GMT_MODEL_KEY", ""), Priority: env("GMT_MODEL_PRIORITY", "high"), Effort: env("GMT_MODEL_EFFORT", "")}
 	}
 	if calls && env("GMT_EMBED_MODEL", "") != "" {
 		eu := env("GMT_EMBED_URL", url)
@@ -228,7 +233,7 @@ func loadServers(path string) ([]*toolbox.Server, error) {
 		default:
 			return nil, fmt.Errorf("server %s: give url or command, not both", s.Name)
 		}
-		out = append(out, &toolbox.Server{Name: s.Name, Client: up, Hide: s.Hide})
+		out = append(out, &toolbox.Server{Name: s.Name, Client: up, Hide: s.Hide, About: s.About})
 	}
 	return out, nil
 }

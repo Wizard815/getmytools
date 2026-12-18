@@ -1,8 +1,8 @@
 {
   "servers": [
-    { "name": "auto", "url": "http://auto:8140/mcp", "token_env": "AUTO_MCP_KEY" },
+    { "name": "auto", "url": "http://auto:8140/mcp", "token_env": "AUTO_MCP_KEY", "about": "watches every machine: health, problems, history, fixes that wait for a Yes" },
     { "name": "radio", "url": "http://radio-tower:8170/mcp", "token_env": "RADIO_MCP_KEY" },
-    { "name": "workshop", "url": "http://workshop:8175/mcp", "token_env": "WORKSHOP_MCP_KEY" },
+    { "name": "workshop", "url": "http://workshop:8175/mcp", "token_env": "WORKSHOP_MCP_KEY", "about": "throwaway jobs and workspaces in containers" },
     { "name": "ha", "url": "http://homeassistant:8123/api/mcp", "token_env": "HA_TOKEN", "hide": ["*lock*"] },
     { "name": "files", "command": ["/usr/local/bin/mcp-files", "/srv/notes"], "env_from": { "NOTES_TOKEN": "GMT_NOTES_TOKEN" } }
   ]
